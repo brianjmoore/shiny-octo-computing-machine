@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sourdough Recipe Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #faf8f4;
+      --card: #ffffff;
+      --border: #e2d9cc;
+      --accent: #8b6914;
+      --accent-light: #f5ecd7;
+      --text: #2d2417;
+      --muted: #7a6a55;
+      --result-bg: #f0ebe2;
+      --highlight: #c9813a;
+      --radius: 12px;
+      --gap: 16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      flex: 1;
+      font-size: 0.9rem;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .field .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .field input[type="range"] {
+      flex: 1.4;
+      accent-color: var(--accent);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .field .val {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent);
+      min-width: 52px;
+      text-align: right;
+    }
+
+    /* Starter amount uses a number input */
+    .starter-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .starter-row label { flex: 1; font-size: 0.9rem; }
+
+    .starter-row input[type="number"] {
+      width: 80px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-light);
+      text-align: center;
+      -moz-appearance: textfield;
+    }
+
+    .starter-row input[type="number"]::-webkit-inner-spin-button,
+    .starter-row input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .starter-row .unit { font-size: 0.85rem; color: var(--muted); }
+
+    /* Results */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .result-item {
+      background: var(--result-bg);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .result-item.wide {
+      grid-column: 1 / -1;
+    }
+
+    .result-item .r-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+
+    .result-item .r-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .result-item .r-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .result-item.total .r-value {
+      color: var(--highlight);
+      font-size: 1.3rem;
+    }
+
+    /* Starter breakdown section inside results */
+    .breakdown {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .breakdown-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .b-item { text-align: center; }
+
+    .b-item .b-val {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .b-item .b-label {
+      font-size: 0.67rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 8px;
+      padding-bottom: 24px;
+    }
+
+    @media (max-width: 360px) {
+      .results-grid { grid-template-columns: 1fr; }
+      .result-item.wide { grid-column: auto; }
+      .breakdown-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Sourdough Calculator</h1>
+  <p class="subtitle">Adjust parameters — recipe updates instantly</p>
+
+  <!-- Starter -->
+  <div class="card">
+    <div class="card-title">Starter</div>
+    <div class="starter-row">
+      <label>Starter amount</label>
+      <input type="number" id="starter" value="93" min="10" max="500" step="1" />
+      <span class="unit">g</span>
+    </div>
+  </div>
+
+  <!-- Dough Parameters -->
+  <div class="card">
+    <div class="card-title">Dough Parameters</div>
+
+    <div class="field">
+      <label>Hydration <span class="hint">target dough water %</span></label>
+      <input type="range" id="hydration" min="60" max="95" step="1" value="78" />
+      <span class="val" id="hydration-val">78%</span>
+    </div>
+
+    <div class="field">
+      <label>Salt <span class="hint">1 – 2.5%</span></label>
+      <input type="range" id="salt_p" min="1" max="2.5" step="0.1" value="2" />
+      <span class="val" id="salt_p-val">2%</span>
+    </div>
+
+    <div class="field">
+      <label>Pre-ferment <span class="hint">starter as % of flour · 5 – 20%</span></label>
+      <input type="range" id="ppf" min="5" max="20" step="0.5" value="12" />
+      <span class="val" id="ppf-val">12%</span>
+    </div>
+  </div>
+
+  <!-- Flour Blend -->
+  <div class="card">
+    <div class="card-title">Flour Blend (% of total flour)</div>
+
+    <div class="field">
+      <label>Whole wheat <span class="hint">including starter's WW</span></label>
+      <input type="range" id="ww_p" min="0" max="100" step="1" value="65" />
+      <span class="val" id="ww_p-val">65%</span>
+    </div>
+
+    <div class="field">
+      <label>Rye <span class="hint">including starter's rye</span></label>
+      <input type="range" id="rye_p" min="0" max="50" step="1" value="10" />
+      <span class="val" id="rye_p-val">10%</span>
+    </div>
+  </div>
+
+  <!-- Starter Composition -->
+  <div class="card">
+    <div class="card-title">Starter Composition</div>
+
+    <div class="field">
+      <label>Starter hydration</label>
+      <input type="range" id="starter_hyd" min="50" max="150" step="5" value="100" />
+      <span class="val" id="starter_hyd-val">100%</span>
+    </div>
+
+    <div class="field">
+      <label>WW in starter</label>
+      <input type="range" id="starter_ww_p" min="0" max="100" step="5" value="50" />
+      <span class="val" id="starter_ww_p-val">50%</span>
+    </div>
+
+    <div class="field">
+      <label>Rye in starter</label>
+      <input type="range" id="starter_rye_p" min="0" max="100" step="5" value="0" />
+      <span class="val" id="starter_rye_p-val">0%</span>
+    </div>
+  </div>
+
+  <!-- Enrichments -->
+  <div class="card">
+    <div class="card-title">Enrichments (% of total flour)</div>
+
+    <div class="field">
+      <label>Sweetener <span class="hint">0 – 15%</span></label>
+      <input type="range" id="sweet_p" min="0" max="15" step="0.5" value="0" />
+      <span class="val" id="sweet_p-val">0%</span>
+    </div>
+
+    <div class="field">
+      <label>Fat <span class="hint">0 – 10%</span></label>
+      <input type="range" id="fat_p" min="0" max="10" step="0.5" value="0" />
+      <span class="val" id="fat_p-val">0%</span>
+    </div>
+  </div>
+
+  <!-- Recipe Results -->
+  <div class="card" id="results-card">
+    <div class="card-title">Recipe</div>
+
+    <div class="results-grid">
+      <div class="result-item total wide">
+        <div class="r-label">Total Flour</div>
+        <div class="r-value" id="r-tf">—</div>
+        <div class="r-sub" id="r-tf-cups">—</div>
+      </div>
+
+      <div class="result-item">
+        <div class="r-label">Bread / AP Flour</div>
+        <div class="r-value" id="r-bread">—</div>
+      </div>
+
+      <div class="result-item">
+        <div class="r-label">Whole Wheat Flour</div>
+        <div class="r-value" id="r-ww">—</div>
+      </div>
+
+      <div class="result-item">
+        <div class="r-label">Rye Flour</div>
+        <div class="r-value" id="r-rye">—</div>
+      </div>
+
+      <div class="result-item">
+        <div class="r-label">Water</div>
+        <div class="r-value" id="r-water">—</div>
+      </div>
+
+      <div class="result-item">
+        <div class="r-label">Salt</div>
+        <div class="r-value" id="r-salt">—</div>
+        <div class="r-sub" id="r-salt-tsp">—</div>
+      </div>
+
+      <div class="result-item" id="sweetener-row" style="display:none">
+        <div class="r-label">Sweetener</div>
+        <div class="r-value" id="r-sweet">—</div>
+      </div>
+
+      <div class="result-item" id="fat-row" style="display:none">
+        <div class="r-label">Fat</div>
+        <div class="r-value" id="r-fat">—</div>
+      </div>
+    </div>
+
+    <!-- Starter breakdown -->
+    <div class="breakdown">
+      <div class="breakdown-title">Starter breakdown (already counted above)</div>
+      <div class="breakdown-grid">
+        <div class="b-item">
+          <div class="b-val" id="r-sw">—</div>
+          <div class="b-label">Water</div>
+        </div>
+        <div class="b-item">
+          <div class="b-val" id="r-pf-wht">—</div>
+          <div class="b-label">White flour</div>
+        </div>
+        <div class="b-item">
+          <div class="b-val" id="r-pf-ww">—</div>
+          <div class="b-label">WW flour</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning -->
+  <div id="warning" style="display:none; color:#c0392b; background:#fdecea; border:1px solid #f5c6cb; border-radius:var(--radius); padding:10px 14px; margin-bottom:14px; font-size:0.85rem;"></div>
+
+  <footer>Starter hydration & flour ratios respected throughout · all values in grams</footer>
+
+  <script>
+    function g(id) { return document.getElementById(id); }
+
+    function fmt(n) {
+      if (n == null || isNaN(n)) return '—';
+      return Math.round(n) + ' g';
+    }
+
+    function pct(n) { return Math.round(n * 10) / 10 + '%'; }
+
+    // Wire up all sliders / inputs
+    const sliderIds = ['hydration','salt_p','ppf','ww_p','rye_p','starter_hyd','starter_ww_p','starter_rye_p','sweet_p','fat_p'];
+
+    sliderIds.forEach(id => {
+      const el = g(id);
+      const val = g(id + '-val');
+      el.addEventListener('input', () => {
+        val.textContent = pct(parseFloat(el.value));
+        calculate();
+      });
+      // Init display
+      val.textContent = pct(parseFloat(el.value));
+    });
+
+    g('starter').addEventListener('input', calculate);
+
+    function calculate() {
+      const hydration    = parseFloat(g('hydration').value)    / 100;
+      const salt_p       = parseFloat(g('salt_p').value)       / 100;
+      const ppf          = parseFloat(g('ppf').value)          / 100;
+      const ww_p         = parseFloat(g('ww_p').value)         / 100;
+      const rye_p        = parseFloat(g('rye_p').value)        / 100;
+      const starter_hyd  = parseFloat(g('starter_hyd').value)  / 100;
+      const starter_ww_p = parseFloat(g('starter_ww_p').value) / 100;
+      const starter_rye_p= parseFloat(g('starter_rye_p').value)/ 100;
+      const sweet_p      = parseFloat(g('sweet_p').value)      / 100;
+      const fat_p        = parseFloat(g('fat_p').value)        / 100;
+      const starter      = parseFloat(g('starter').value);
+
+      // Intermediate
+      const sw      = starter_hyd * starter / (1 + starter_hyd);   // water in starter
+      const pf      = starter - sw;                                  // total flour in starter
+      const pf_ww   = pf * starter_ww_p;
+      const pf_rye  = pf * starter_rye_p;
+      const pf_wht  = pf - pf_ww - pf_rye;
+      const tf      = pf / ppf;                                      // total flour
+
+      // Recipe
+      const water       = hydration * tf - sw;
+      const sweetener   = sweet_p * tf;
+      const fat         = fat_p * tf;
+      const ww_flour    = ww_p * tf - pf_ww;
+      const rye_flour   = rye_p * tf - pf_rye;
+      const bread_flour = tf - pf - ww_flour - rye_flour;
+      const salt        = salt_p * tf;
+      const salt_tsp    = salt / 5;
+      const tf_cups     = tf / 120;
+
+      // Validation warnings
+      const warns = [];
+      if (ww_flour < -0.5)  warns.push('Whole wheat % in starter exceeds total WW target — reduce starter WW or increase overall WW%.');
+      if (rye_flour < -0.5) warns.push('Rye % in starter exceeds total rye target — reduce starter rye or increase overall rye%.');
+      if (bread_flour < -0.5) warns.push('Bread flour is negative — total specialty flour exceeds 100%. Reduce WW% or rye%.');
+      if (water < 0) warns.push('Water is negative — hydration target is too low for this starter amount.');
+      if ((ww_p + rye_p) > 1) warns.push('WW + rye exceeds 100% of flour — bread flour will be negative.');
+
+      const warnEl = g('warning');
+      if (warns.length) {
+        warnEl.innerHTML = '⚠️ ' + warns.join('<br>⚠️ ');
+        warnEl.style.display = 'block';
+      } else {
+        warnEl.style.display = 'none';
+      }
+
+      // Render
+      g('r-tf').textContent      = fmt(tf);
+      g('r-tf-cups').textContent = tf_cups.toFixed(1) + ' cups';
+      g('r-bread').textContent   = fmt(Math.max(0, bread_flour));
+      g('r-ww').textContent      = fmt(Math.max(0, ww_flour));
+      g('r-rye').textContent     = fmt(Math.max(0, rye_flour));
+      g('r-water').textContent   = fmt(Math.max(0, water));
+      g('r-salt').textContent    = fmt(salt);
+      g('r-salt-tsp').textContent = salt_tsp.toFixed(1) + ' tsp';
+      g('r-sw').textContent      = fmt(sw);
+      g('r-pf-wht').textContent  = fmt(pf_wht);
+      g('r-pf-ww').textContent   = fmt(pf_ww);
+
+      // Enrichments — show/hide
+      g('r-sweet').textContent    = fmt(sweetener);
+      g('sweetener-row').style.display = sweet_p > 0 ? '' : 'none';
+      g('r-fat').textContent      = fmt(fat);
+      g('fat-row').style.display  = fat_p > 0 ? '' : 'none';
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
